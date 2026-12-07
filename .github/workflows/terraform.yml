@@ -40,3 +40,19 @@ jobs:
 
       - name: Terraform Validate Root
         run: cd "${GITHUB_WORKSPACE}" && terraform init -backend=false && CLOUDSDK_COMPUTE_REGION=us-central1 terraform validate -no-color
+
+  test-sqlworkspace:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        module: [dns-bucket, cloud-sql-psc]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.11.4"
+      - run: mkdir -p "$TF_PLUGIN_CACHE_DIR"
+      - run: terraform init -backend=false
+        working-directory: modules/${{ matrix.module }}
+      - run: terraform test
+        working-directory: modules/${{ matrix.module }}

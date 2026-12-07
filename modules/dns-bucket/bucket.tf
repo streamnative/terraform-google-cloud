@@ -12,6 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+locals {
+  bucket_kms_keys = var.bucket_encryption_kms_key_id == null || var.bucket_encryption_kms_key_id == "" ? [] : [var.bucket_encryption_kms_key_id]
+}
+
 resource "google_storage_bucket" "velero" {
   count    = var.enable_velero ? 1 : 0
   name     = format("%s-cluster-backup", var.pm_name)
@@ -21,8 +25,11 @@ resource "google_storage_bucket" "velero" {
   uniform_bucket_level_access = var.bucket_uniform_bucket_level_access
   force_destroy               = true
   labels                      = { for k, v in var.additional_tags : lower(k) => lower(v) }
-  encryption {
-    default_kms_key_name = var.bucket_encryption_kms_key_id
+  dynamic "encryption" {
+    for_each = local.bucket_kms_keys
+    content {
+      default_kms_key_name = encryption.value
+    }
   }
 
   dynamic "soft_delete_policy" {
@@ -41,8 +48,11 @@ resource "google_storage_bucket" "tiered_storage" {
   uniform_bucket_level_access = var.bucket_uniform_bucket_level_access
   force_destroy               = true
   labels                      = { for k, v in var.additional_tags : lower(k) => lower(v) }
-  encryption {
-    default_kms_key_name = var.bucket_encryption_kms_key_id
+  dynamic "encryption" {
+    for_each = local.bucket_kms_keys
+    content {
+      default_kms_key_name = encryption.value
+    }
   }
 
   dynamic "soft_delete_policy" {
@@ -54,7 +64,7 @@ resource "google_storage_bucket" "tiered_storage" {
 }
 
 resource "google_storage_bucket" "loki" {
-  count  = var.enable_loki ? 1 : 0
+  count = var.enable_loki ? 1 : 0
 
   name     = format("loki-%s-%s", var.pm_namespace, var.pm_name)
   provider = google.source
@@ -72,3 +82,29 @@ resource "google_storage_bucket" "loki" {
   }
 }
 
+resource "google_storage_bucket" "sqlworkspace" {
+  count    = var.enable_sqlworkspace ? 1 : 0
+  provider = google.target
+
+  project                     = var.sqlworkspace_project_id
+  name                        = "rw-${substr(var.pm_name, 0, 41)}-${substr(sha256(jsonencode([var.sqlworkspace_project_id, var.bucket_location, var.pm_namespace, var.pm_name])), 0, 16)}"
+  location                    = var.bucket_location
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  force_destroy               = false
+  labels                      = { for k, v in var.additional_tags : lower(k) => lower(v) }
+
+  lifecycle {
+    precondition {
+      condition     = var.sqlworkspace_project_id != ""
+      error_message = "Set sqlworkspace_project_id to the GKE service project when SQLWorkspace is enabled."
+    }
+  }
+
+  dynamic "encryption" {
+    for_each = local.bucket_kms_keys
+    content {
+      default_kms_key_name = encryption.value
+    }
+  }
+}

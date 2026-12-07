@@ -85,3 +85,16 @@ variable "additional_tags" {
   description = "Additional labels to apply to GCS bucket resources."
   type        = map(string)
 }
+
+variable "enable_sqlworkspace" {
+  description = "Create the regional SQLWorkspace state bucket in the target project."
+  type        = bool
+  default     = false
+}
+
+variable "sqlworkspace_project_id" {
+  description = "Service project that owns the state bucket. Required when enable_sqlworkspace is true."
+  type        = string
+  default     = ""
+  nullable    = false
+}
