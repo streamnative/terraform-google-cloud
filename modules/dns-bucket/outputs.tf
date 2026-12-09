@@ -33,3 +33,7 @@ output "loki_bucket" {
   value = var.enable_loki ? google_storage_bucket.loki[0].name : ""
 }
 
+output "sqlworkspace_bucket" {
+  description = "SQLWorkspace state bucket name, or an empty string when disabled."
+  value       = try(google_storage_bucket.sqlworkspace[0].name, "")
+}
