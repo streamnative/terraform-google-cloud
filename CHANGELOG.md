@@ -1,5 +1,7 @@
 # Changelog
 
+Releases after 0.14.0 are the repository's `vX.Y.Z` tags; each tag's message lists its changes.
+
 ## [0.14.0](https://github.com/streamnative/terraform-google-cloud/compare/v0.13.0...v0.14.0) (2026-06-10)
 
 
